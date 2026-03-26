@@ -1,0 +1,29 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Providers can only edit their own profile
+    match /providers/{providerId} {
+      allow read: if true;
+      allow write: if request.auth != null && request.auth.uid == providerId;
+    }
+    
+    // Jobs are public for everyone to search
+    match /jobs/{jobId} {
+      allow read: if true;
+      allow write: if request.auth != null;
+    }
+    
+    // Orders are private: only the Customer or Provider can see them
+    match /orders/{orderId} {
+      allow read, write: if request.auth != null && 
+        (request.auth.uid == resource.data.customer_id || request.auth.uid == resource.data.provider_id);
+    }
+    
+    // General read/write (restrict this as needed in production)
+    match /{document=**} {
+      allow read, write: if request.auth != null;
+    }
+  }
+}
